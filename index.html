@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <!-- Optimalizácia pre iPhone 15 vrátane výrezu (Dynamic Island) a spodnej lišty -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- PWA / iOS Home Screen nastavenia -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FVE Menič">
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+    
+    <title>FVE Menič – Denník výroby</title>
+
+    <!-- Ikona pre domovskú obrazovku iPhonu (Apple Touch Icon) -->
+    <link rel="apple-touch-icon" id="ios-app-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f59e0b'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Ccircle cx='256' cy='210' r='74' fill='%23ffffff'/%3E%3Cg stroke='%23ffffff' stroke-width='22' stroke-linecap='round'%3E%3Cline x1='256' y1='80' x2='256' y2='106'/%3E%3Cline x1='256' y1='314' x2='256' y2='340'/%3E%3Cline x1='126' y1='210' x2='152' y2='210'/%3E%3Cline x1='360' y1='210' x2='386' y2='210'/%3E%3Cline x1='164' y1='118' x2='182' y2='136'/%3E%3Cline x1='330' y1='284' x2='348' y2='302'/%3E%3Cline x1='348' y1='118' x2='330' y2='136'/%3E%3Cline x1='182' y1='284' x2='164' y2='302'/%3E%3C/g%3E%3Cpath d='M130 375 L382 375 L355 435 L157 435 Z' fill='%23ffffff' fill-opacity='0.92'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS s offline záložným štýlom -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js s automatickým záložným vykresľovaním -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        solar: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* iOS natívne správanie a bezpečné okraje (Safe Area pre iPhone 15 Dynamic Island) */
+        :root {
+            --sat: env(safe-area-inset-top, 44px);
+            --sab: env(safe-area-inset-bottom, 34px);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            padding-top: var(--sat);
+            padding-bottom: calc(var(--sab) + 82px);
+            overscroll-behavior-y: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            font-size: 16px !important; /* Zabraňuje automatickému priblíženiu v iOS Safari */
+        }
+
+        /* Skrytie scrollbarov pre čistý vzhľad */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+    <!-- Horná hlavička -->
+    <header class="sticky top-0 z-30 bg-slate-50/85 dark:bg-slate-950/85 ios-blur border-b border-slate-200/70 dark:border-slate-800/70 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white shadow-sm shadow-amber-500/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-none">FVE Menič</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" id="header-subtitle">Solárny denník &amp; výpočty</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Tlačidlo pre návod na pridanie na plochu iPhonu -->
+                <button onclick="openInstallModal()" id="install-guide-btn" class="px-2.5 py-1.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                    <span>Na plochu</span>
+                </button>
+                <!-- Prepínač témy -->
+                <button onclick="toggleTheme()" class="p-2 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 active:scale-95 transition" aria-label="Prepnúť vzhľad">
+                    <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                    </svg>
+                    <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavný obsah aplikácie -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+        <!-- Upozornenie / Toast správa -->
+        <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-xl transition-all">
+            Uložené
+        </div>
+
+        <!-- ==================== ZÁLOŽKA 1: PREHĽAD ==================== -->
+        <section id="tab-dashboard" class="tab-content active space-y-4">
+            
+            <!-- Hlavná karta: Celková vyrobená elektrina a úspora -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600 p-5 text-white shadow-lg shadow-orange-500/20">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-amber-100">Celková evidencia výroby</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="stat-total-kwh" class="text-4xl font-extrabold tracking-tight">0,00</span>
+                            <span class="text-lg font-semibold text-amber-100">kWh</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/20 backdrop-blur-md rounded-2xl px-3 py-1.5 text-right">
+                        <span class="block text-[10px] uppercase tracking-wider text-amber-100">Úspora spolu</span>
+                        <span id="stat-total-eur" class="text-base font-bold">0,00 €</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-white/20 flex justify-between items-center text-xs text-amber-50">
+                    <div>
+                        <span class="opacity-80">Posledný stav meniča:</span>
+                        <strong id="stat-last-meter" class="ml-1 font-bold">— kWh</strong>
+                    </div>
+                    <button onclick="switchTab('add')" class="bg-white text-orange-600 font-bold px-3.5 py-1.5 rounded-xl shadow-sm active:scale-95 transition">
+                        + Zapísať stav
+                    </button>
+                </div>
+            </div>
+
+            <!-- Karta: Denná priemerná svietivosť (Open-Meteo) -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold leading-tight">Denná priemerná svietivosť</h2>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400" id="solar-location-label">Staré Hory • <span id="solar-window-label">08:00 – 17:00</span></p>
+                        </div>
+                    </div>
+                    <button onclick="fetchSolarRadiation()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 active:scale-95 transition" title="Obnoviť svietivosť">
+                        <svg id="solar-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Rýchle nastavenie časového okna a dátumu -->
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 uppercase">Dátum</label>
+                        <input type="date" id="solar-date-picker" onchange="fetchSolarRadiation()" class="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 outline-none mt-0.5">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 uppercase">Čas OD</label>
+                        <select id="solar-time-from" onchange="updateSolarWindowFromUI()" class="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 outline-none mt-0.5"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 uppercase">Čas DO</label>
+                        <select id="solar-time-to" onchange="updateSolarWindowFromUI()" class="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 outline-none mt-0.5"></select>
+                    </div>
+                </div>
+
+                <!-- Výsledné metriky svietivosti -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 p-2.5">
+                        <span class="text-[10px] font-semibold text-amber-800 dark:text-amber-300 block">Priemer (okno)</span>
+                        <span id="solar-avg-wm2" class="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 block">— W/m²</span>
+                    </div>
+                    <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-2.5">
+                        <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Oslnenie spolu</span>
+                        <span id="solar-total-kwhm2" class="text-base font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 block">— kWh/m²</span>
+                    </div>
+                    <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-2.5">
+                        <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Slnko (svit)</span>
+                        <span id="solar-sunshine-hours" class="text-base font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 block">— hod</span>
+                    </div>
+                </div>
+
+                <!-- Mini graf hodinovej svietivosti -->
+                <div class="relative h-28 w-full pt-1">
+                    <canvas id="solarHourlyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 3 menšie štatistické karty -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Tento mesiac</span>
+                    <span id="stat-month-kwh" class="text-base font-bold mt-0.5 block text-slate-900 dark:text-white">0,00 kWh</span>
+                    <span id="stat-month-eur" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">0,00 €</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Posledný zápis</span>
+                    <span id="stat-last-prod" class="text-base font-bold mt-0.5 block text-amber-600 dark:text-amber-400">0,00 kWh</span>
+                    <span id="stat-last-date" class="text-[11px] text-slate-400 mt-0.5 block">Žiadny zápis</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Priemer / zápis</span>
+                    <span id="stat-avg-kwh" class="text-base font-bold mt-0.5 block text-slate-900 dark:text-white">0,00 kWh</span>
+                    <span id="stat-count" class="text-[11px] text-slate-400 mt-0.5 block">0 záznamov</span>
+                </div>
+            </div>
+
+            <!-- Graf výroby -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-sm font-bold">Vývoj vyrobenej elektriny</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Posledné záznamy (kWh)</p>
+                    </div>
+                    <select id="chart-range" onchange="renderChart()" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-xl px-2.5 py-1.5 border-none outline-none">
+                        <option value="10">Posledných 10</option>
+                        <option value="30">Posledných 30</option>
+                        <option value="all">Všetky</option>
+                    </select>
+                </div>
+                <div class="relative h-48 w-full">
+                    <canvas id="productionChart"></canvas>
+                    <div id="chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                        <p class="text-xs text-slate-400">Zatiaľ nemáš žiadne dáta na zobrazenie grafu.<br>Pridaj prvý odpočet z meniča.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Posledné 3 záznamy -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold">Nedávne zápisy</h2>
+                    <button onclick="switchTab('history')" class="text-xs font-semibold text-amber-600 dark:text-amber-400">Všetky &rarr;</button>
+                </div>
+                <div id="recent-list" class="space-y-2.5">
+                    <!-- Dynamicky generované -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ZÁLOŽKA 2: PRIDAŤ ZÁPIS ==================== -->
+        <section id="tab-add" class="tab-content space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <div>
+                    <h2 class="text-lg font-bold">Nový zápis z meniča</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Vyber spôsob zadania a aplikácia vyráta vyrobenú energiu.</p>
+                </div>
+
+                <!-- Prepínač režimu zadania -->
+                <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <button type="button" id="mode-meter-btn" onclick="setEntryMode('meter')" class="py-2 text-xs font-bold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">
+                        Stav počítadla (kWh)
+                    </button>
+                    <button type="button" id="mode-direct-btn" onclick="setEntryMode('direct')" class="py-2 text-xs font-bold rounded-xl text-slate-500 dark:text-slate-400 transition">
+                        Priama výroba (kWh)
+                    </button>
+                </div>
+
+                <form id="entry-form" onsubmit="handleSaveEntry(event)" class="space-y-4">
+                    <!-- Dátum a čas -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Dátum odpočtu</label>
+                            <input type="date" id="entry-date" onchange="onEntryDateChange()" required class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 outline-none font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Čas odpočtu</label>
+                            <input type="time" id="entry-time" required class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 outline-none font-medium">
+                        </div>
+                    </div>
+
+                    <!-- Režim 1: Celkový stav počítadla -->
+                    <div id="field-meter-group">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Celkový stav na meniči (E-Total)</label>
+                            <span id="prev-meter-hint" class="text-[11px] font-medium text-amber-600 dark:text-amber-400">Predošlý: —</span>
+                        </div>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="entry-meter" oninput="sanitizeDecimalInput(this); updateLiveCalculation()" placeholder="napr. 1425,65" class="w-full px-4 py-3.5 pr-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 outline-none text-lg font-bold">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">kWh</span>
+                        </div>
+                    </div>
+
+                    <!-- Režim 2: Priama denná/obdobná výroba -->
+                    <div id="field-direct-group" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Vyrobená elektrina za obdobie</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="entry-direct" oninput="sanitizeDecimalInput(this); updateLiveCalculation()" placeholder="napr. 18,45" class="w-full px-4 py-3.5 pr-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 outline-none text-lg font-bold">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">kWh</span>
+                        </div>
+                    </div>
+
+                    <!-- Živý náhľad automatického výpočtu -->
+                    <div id="live-calc-box" class="rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-semibold text-amber-800 dark:text-amber-300 block">Automaticky vypočítaná výroba</span>
+                            <span id="live-calc-kwh" class="text-xl font-extrabold text-amber-600 dark:text-amber-400">0,00 kWh</span>
+                            <span id="live-calc-note" class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Zadaj hodnotu vyššie (podporuje čiarku aj bodku)</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 block">Úspora</span>
+                            <span id="live-calc-eur" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0,00 €</span>
+                        </div>
+                    </div>
+
+                    <!-- Priradenie dennej priemernej svietivosti k záznamu -->
+                    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold block">Priemerná svietivosť dňa</span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400" id="entry-solar-window-info">Okno 08:00 – 17:00</span>
+                            </div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="entry-include-solar" checked class="w-4 h-4 accent-amber-500 rounded">
+                                <span class="text-xs font-semibold">Uložiť k zápisu</span>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <input type="text" inputmode="decimal" id="entry-solar-avg" oninput="sanitizeDecimalInput(this)" placeholder="Načítavam..." class="w-full px-3.5 py-2.5 pr-16 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">W/m²</span>
+                            </div>
+                            <button type="button" onclick="syncEntrySolarFromDate()" class="px-3 py-2.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold active:scale-95 transition">
+                                Načítať
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Voliteľné doplnkové údaje z meniča / elektromera -->
+                    <details class="group rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 p-3">
+                        <summary class="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer flex items-center justify-between list-none">
+                            <span>Doplnkové údaje (spotreba, sieť, poznámka)</span>
+                            <span class="text-amber-600 dark:text-amber-400 group-open:rotate-180 transition-transform">&#9662;</span>
+                        </summary>
+                        <div class="mt-3 space-y-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Spotreba domu (kWh)</label>
+                                    <input type="text" inputmode="decimal" id="entry-consumption" oninput="sanitizeDecimalInput(this)" placeholder="0,00" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Dodávka do siete (kWh)</label>
+                                    <input type="text" inputmode="decimal" id="entry-export" oninput="sanitizeDecimalInput(this)" placeholder="0,00" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Poznámka (napr. počasie)</label>
+                                <input type="text" id="entry-note" placeholder="Slnečno celý deň..." class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                            </div>
+                        </div>
+                    </details>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-base shadow-lg shadow-orange-500/25 active:scale-[0.98] transition">
+                        Uložiť záznam
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== ZÁLOŽKA 3: HISTÓRIA ==================== -->
+        <section id="tab-history" class="tab-content space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold">História záznamov</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Kompletný zoznam odpočtov a výpočtov</p>
+                </div>
+                <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs font-semibold active:scale-95 transition">
+                    Export CSV
+                </button>
+            </div>
+
+            <div id="full-history-list" class="space-y-3">
+                <!-- Dynamicky generované -->
+            </div>
+        </section>
+
+        <!-- ==================== ZÁLOŽKA 4: NASTAVENIA ==================== -->
+        <section id="tab-settings" class="tab-content space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="text-lg font-bold">Nastavenia systému</h2>
+
+                <!-- Cena elektriny -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Cena elektriny pre výpočet úspory (€ / kWh)</label>
+                    <div class="relative">
+                        <input type="text" inputmode="decimal" id="setting-rate" oninput="sanitizeDecimalInput(this)" onchange="saveSettings()" class="w-full px-4 py-3 pr-12 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">€</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Štandardná sadzba na Slovensku sa pohybuje okolo 0,17 – 0,20 € / kWh.</p>
+                </div>
+
+                <!-- Názov elektrárne -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Názov alebo výkon FVE (voliteľné)</label>
+                    <input type="text" id="setting-system-name" onchange="saveSettings()" placeholder="napr. Strecha 10 kWp – Huawei" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-medium outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+
+            <!-- Nastavenie výpočtu dennej priemernej svietivosti -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold">Výpočet dennej svietivosti</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Časový rozsah a lokalita pre Open-Meteo API</p>
+                    </div>
+                    <button type="button" onclick="useDeviceGPS()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold active:scale-95 transition">
+                        📍 Moja GPS
+                    </button>
+                </div>
+
+                <!-- Časové okno OD - DO -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Počítať svietivosť OD</label>
+                        <select id="setting-solar-from" onchange="saveSolarSettings()" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Počítať svietivosť DO</label>
+                        <select id="setting-solar-to" onchange="saveSolarSettings()" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none"></select>
+                    </div>
+                </div>
+
+                <!-- Rýchle predvoľby časového okna -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applySolarPreset(6, 20)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Celý deň (06–20)</button>
+                    <button type="button" onclick="applySolarPreset(8, 17)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Hlavný výkon (08–17)</button>
+                    <button type="button" onclick="applySolarPreset(10, 15)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Poludňajšia špička (10–15)</button>
+                </div>
+
+                <!-- Súradnice lokality -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Zemepisná šírka (Lat)</label>
+                        <input type="text" inputmode="decimal" id="setting-lat" oninput="sanitizeDecimalInput(this, true)" onchange="saveSolarSettings()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Zemepisná dĺžka (Lon)</label>
+                        <input type="text" inputmode="decimal" id="setting-lon" oninput="sanitizeDecimalInput(this, true)" onchange="saveSolarSettings()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Názov lokality</label>
+                    <input type="text" id="setting-location-name" onchange="saveSolarSettings()" placeholder="napr. Staré Hory" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-medium text-sm outline-none">
+                </div>
+            </div>
+
+            <!-- Inštalácia na plochu iPhone 15 -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-950 text-white rounded-3xl p-5 shadow-md space-y-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">📱</span>
+                    <h3 class="font-bold text-base">Pridanie na plochu iPhonu 15</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Aby aplikácia fungovala na celej obrazovke bez lišty prehliadača a mala vlastnú ikonu medzi ostatnými appkami:
+                </p>
+                <ol class="text-xs text-slate-200 space-y-2 list-decimal list-inside bg-white/10 rounded-2xl p-3.5">
+                    <li>Otvor túto stránku v prehliadači <strong>Safari</strong>.</li>
+                    <li>Klikni na ikonu <strong>Zdieľať</strong> (štvorec so šípkou hore) v spodnej lište.</li>
+                    <li>Posuň ponuku nižšie a ťukni na <strong>Pridať na plochu</strong>.</li>
+                    <li>Potvrď kliknutím na <strong>Pridať</strong> vpravo hore.</li>
+                </ol>
+            </div>
+
+            <!-- Záloha dát -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold">Záloha a správa dát</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Všetky dáta sú uložené priamo v tvojom iPhone. Odporúčame občas stiahnuť zálohu.</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="exportJSON()" class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold active:scale-95 transition">
+                        Stiahnuť zálohu (JSON)
+                    </button>
+                    <label class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+                        Obnoviť JSON
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                    <label class="col-span-2 py-3 px-3 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+                        Importovať CSV tabuľku (vyroba_2026_fve)
+                        <input type="file" accept=".csv,text/csv" onchange="importCSV(event)" class="hidden">
+                    </label>
+                </div>
+                <button onclick="confirmClearAll()" class="w-full py-2.5 rounded-2xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
+                    Vymazať všetky dáta aplikácie
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Spodná iOS navigačná lišta (Tab Bar) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/85 dark:bg-slate-900/85 ios-blur border-t border-slate-200/80 dark:border-slate-800/80" style="padding-bottom: var(--sab);">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-amber-600 dark:text-amber-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">Prehľad</span>
+            </button>
+
+            <button onclick="switchTab('add')" id="nav-add" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shadow-orange-500/25 -mt-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                </div>
+                <span class="text-[10px] font-semibold">Zapísať</span>
+            </button>
+
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">História</span>
+            </button>
+
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span class="text-[10px] font-semibold">Nastavenia</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Modálne okno: Návod na inštaláciu na iPhone 15 -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white text-xl shadow">☀️</div>
+                    <div>
+                        <h3 class="font-bold text-base">Inštalácia na iPhone 15</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Pridaj si appku na domovskú obrazovku</p>
+                    </div>
+                </div>
+                <button onclick="closeInstallModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+                <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <span class="font-bold text-amber-600">1.</span>
+                    <p>Uisti sa, že túto stránku máš otvorenú v prehliadači <strong>Safari</strong>.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <span class="font-bold text-amber-600">2.</span>
+                    <p>V spodnej lište Safari ťukni na ikonu <strong>Zdieľať</strong> <span class="inline-block px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xs font-mono">⍐</span>.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <span class="font-bold text-amber-600">3.</span>
+                    <p>Zvoľ možnosť <strong>Pridať na plochu</strong> a potvrď tlačidlom <strong>Pridať</strong>.</p>
+                </div>
+            </div>
+
+            <button onclick="closeInstallModal()" class="w-full py-3 rounded-2xl bg-amber-500 text-white font-bold text-sm">
+                Rozumiem
+            </button>
+        </div>
+    </div>
+
+    <!-- Vlastné potvrdzovacie modálne okno (namiesto confirm/alert) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
+            <h3 id="confirm-title" class="font-bold text-lg">Potvrdiť akciu</h3>
+            <p id="confirm-text" class="text-xs text-slate-500 dark:text-slate-400">Naozaj chceš vykonať túto akciu?</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="closeConfirmModal()" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Zrušiť</button>
+                <button id="confirm-yes-btn" class="py-3 rounded-2xl bg-rose-600 text-white font-bold text-sm">Vymazať</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STAV APLIKÁCIE A ÚLOŽISKO ====================
+        const STORAGE_KEY = 'fve_menic_records_v1';
+        const SETTINGS_KEY = 'fve_menic_settings_v1';
+
+        let records = [];
+        let settings = {
+            rate: 0.18, // € / kWh
+            systemName: 'Moja fotovoltika',
+            theme: 'auto',
+            solarFromHour: 8,
+            solarToHour: 17,
+            lat: 48.835,
+            lon: 19.115,
+            locationName: 'Staré Hory'
+        };
+        let entryMode = 'meter'; // 'meter' alebo 'direct'
+        let chartInstance = null;
+        let solarChartInstance = null;
+        let lastFetchedSolarAvg = null;
+
+        // ==================== POMOCNÉ FUNKCIE PRE DESATINNÉ ČÍSLA ====================
+        // Povoľuje písanie čiarky aj bodky, čistí neplatné znaky
+        function sanitizeDecimalInput(inputEl, allowNegative = false) {
+            let val = inputEl.value.replace(/,/g, '.');
+            val = allowNegative
+                ? val.replace(/[^0-9.\-]/g, '')
+                : val.replace(/[^0-9.]/g, '');
+            const parts = val.split('.');
+            if (parts.length > 2) {
+                val = parts[0] + '.' + parts.slice(1).join('');
+            }
+            if (inputEl.value !== val) {
+                inputEl.value = val;
+            }
+        }
+
+        function parseDecimal(raw) {
+            if (raw === null || raw === undefined || raw === '') return NaN;
+            const normalized = String(raw).trim().replace(',', '.');
+            const num = parseFloat(normalized);
+            return isNaN(num) ? NaN : num;
+        }
+
+        function round2(num) {
+            return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+        }
+
+        // ==================== INICIALIZÁCIA ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            populateHourSelects();
+            loadData();
+            applyTheme();
+            
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            document.getElementById('entry-date').value = today;
+            document.getElementById('entry-time').value = currentTime;
+            document.getElementById('solar-date-picker').value = today;
+
+            // Skrytie tlačidla "Na plochu", ak už aplikácia beží ako nainštalovaná PWA na iPhone
+            if (window.navigator.standalone === true) {
+                document.getElementById('install-guide-btn').classList.add('hidden');
+            }
+
+            refreshUI();
+            fetchSolarRadiation();
+        });
+
+        function populateHourSelects() {
+            const selects = ['solar-time-from', 'solar-time-to', 'setting-solar-from', 'setting-solar-to'];
+            selects.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.innerHTML = '';
+                for (let h = 0; h <= 23; h++) {
+                    const label = `${String(h).padStart(2, '0')}:00`;
+                    const opt = document.createElement('option');
+                    opt.value = h;
+                    opt.textContent = label;
+                    el.appendChild(opt);
+                }
+            });
+        }
+
+        function loadData() {
+            try {
+                const rawRecords = localStorage.getItem(STORAGE_KEY);
+                if (rawRecords) records = JSON.parse(rawRecords);
+
+                const rawSettings = localStorage.getItem(SETTINGS_KEY);
+                if (rawSettings) settings = { ...settings, ...JSON.parse(rawSettings) };
+            } catch (e) {
+                console.error('Chyba pri načítaní dát:', e);
+            }
+
+            document.getElementById('setting-rate').value = String(settings.rate).replace('.', ',');
+            document.getElementById('setting-system-name').value = settings.systemName || '';
+            document.getElementById('header-subtitle').textContent = settings.systemName || 'Solárny denník & výpočty';
+
+            document.getElementById('setting-lat').value = settings.lat;
+            document.getElementById('setting-lon').value = settings.lon;
+            document.getElementById('setting-location-name').value = settings.locationName || 'Staré Hory';
+
+            syncHourSelectorsUI();
+        }
+
+        function syncHourSelectorsUI() {
+            const fromStr = `${String(settings.solarFromHour).padStart(2, '0')}:00`;
+            const toStr = `${String(settings.solarToHour).padStart(2, '0')}:00`;
+
+            document.getElementById('solar-time-from').value = settings.solarFromHour;
+            document.getElementById('solar-time-to').value = settings.solarToHour;
+            document.getElementById('setting-solar-from').value = settings.solarFromHour;
+            document.getElementById('setting-solar-to').value = settings.solarToHour;
+
+            document.getElementById('solar-location-label').innerHTML = `${settings.locationName || 'Lokalita'} • <span id="solar-window-label">${fromStr} – ${toStr}</span>`;
+            document.getElementById('entry-solar-window-info').textContent = `Okno ${fromStr} – ${toStr} (${settings.locationName || 'Lokalita'})`;
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        function saveSettings() {
+            const rateVal = parseDecimal(document.getElementById('setting-rate').value);
+            if (!isNaN(rateVal) && rateVal >= 0) {
+                settings.rate = rateVal;
+            }
+            settings.systemName = document.getElementById('setting-system-name').value.trim() || 'Solárny denník & výpočty';
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            document.getElementById('header-subtitle').textContent = settings.systemName;
+            refreshUI();
+            showToast('Nastavenia uložené');
+        }
+
+        function saveSolarSettings() {
+            let fromH = parseInt(document.getElementById('setting-solar-from').value, 10);
+            let toH = parseInt(document.getElementById('setting-solar-to').value, 10);
+            if (toH < fromH) {
+                toH = fromH;
+            }
+            settings.solarFromHour = fromH;
+            settings.solarToHour = toH;
+
+            const latVal = parseDecimal(document.getElementById('setting-lat').value);
+            const lonVal = parseDecimal(document.getElementById('setting-lon').value);
+            if (!isNaN(latVal) && latVal >= -90 && latVal <= 90) settings.lat = latVal;
+            if (!isNaN(lonVal) && lonVal >= -180 && lonVal <= 180) settings.lon = lonVal;
+
+            settings.locationName = document.getElementById('setting-location-name').value.trim() || 'Vlastná poloha';
+
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            syncHourSelectorsUI();
+            fetchSolarRadiation();
+            showToast('Nastavenie svietivosti uložené');
+        }
+
+        function updateSolarWindowFromUI() {
+            let fromH = parseInt(document.getElementById('solar-time-from').value, 10);
+            let toH = parseInt(document.getElementById('solar-time-to').value, 10);
+            if (toH < fromH) {
+                toH = fromH;
+                document.getElementById('solar-time-to').value = toH;
+            }
+            settings.solarFromHour = fromH;
+            settings.solarToHour = toH;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            syncHourSelectorsUI();
+            fetchSolarRadiation();
+        }
+
+        function applySolarPreset(fromH, toH) {
+            settings.solarFromHour = fromH;
+            settings.solarToHour = toH;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            syncHourSelectorsUI();
+            fetchSolarRadiation();
+            showToast(`Okno nastavené na ${String(fromH).padStart(2, '0')}:00 – ${String(toH).padStart(2, '0')}:00`);
+        }
+
+        function useDeviceGPS() {
+            if (!navigator.geolocation) {
+                showToast('GPS nie je v prehliadači dostupné');
+                return;
+            }
+            showToast('Zisťujem polohu iPhonu...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    settings.lat = Number(pos.coords.latitude.toFixed(4));
+                    settings.lon = Number(pos.coords.longitude.toFixed(4));
+                    settings.locationName = 'Moja poloha (GPS)';
+                    document.getElementById('setting-lat').value = settings.lat;
+                    document.getElementById('setting-lon').value = settings.lon;
+                    document.getElementById('setting-location-name').value = settings.locationName;
+                    saveSolarSettings();
+                },
+                () => {
+                    showToast('Nepodarilo sa získať GPS polohu');
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        // ==================== NAČÍTANIE SVIETIVOSTI Z OPEN-METEO API ====================
+        async function calculateSolarStatsForDate(targetDate) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${settings.lat}&longitude=${settings.lon}&hourly=shortwave_radiation,sunshine_duration&timezone=auto&start_date=${targetDate}&end_date=${targetDate}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Chyba siete pri načítaní Open-Meteo');
+            const data = await response.json();
+
+            if (!data.hourly || !Array.isArray(data.hourly.time)) {
+                throw new Error('Neplatná odpoveď z Open-Meteo');
+            }
+
+            const times = data.hourly.time;
+            const radiation = data.hourly.shortwave_radiation || [];
+            const sunshine = data.hourly.sunshine_duration || [];
+
+            const filteredValues = [];
+            let totalWhM2 = 0;
+            let totalSunshineSec = 0;
+
+            times.forEach((isoTime, idx) => {
+                const hour = parseInt(isoTime.split('T')[1].split(':')[0], 10);
+                const radVal = radiation[idx] ?? 0;
+                const sunVal = sunshine[idx] ?? 0;
+
+                if (hour >= settings.solarFromHour && hour <= settings.solarToHour) {
+                    filteredValues.push(radVal);
+                    totalWhM2 += radVal;
+                    totalSunshineSec += sunVal;
+                }
+            });
+
+            const avgWm2 = filteredValues.length > 0
+                ? round2(filteredValues.reduce((a, b) => a + b, 0) / filteredValues.length)
+                : 0;
+            const totalKwhM2 = round2(totalWhM2 / 1000);
+            const sunshineHours = round2(totalSunshineSec / 3600);
+
+            return {
+                avgWm2,
+                totalKwhM2,
+                sunshineHours,
+                hourlyTimes: times.map(t => t.split('T')[1].slice(0, 5)),
+                hourlyRadiation: radiation
+            };
+        }
+
+        async function fetchSolarRadiation() {
+            const refreshIcon = document.getElementById('solar-refresh-icon');
+            if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+            const targetDate = document.getElementById('solar-date-picker').value || new Date().toISOString().split('T')[0];
+
+            try {
+                const stats = await calculateSolarStatsForDate(targetDate);
+                lastFetchedSolarAvg = stats.avgWm2;
+
+                document.getElementById('solar-avg-wm2').textContent = `${formatNum(stats.avgWm2, 1)} W/m²`;
+                document.getElementById('solar-total-kwhm2').textContent = `${formatNum(stats.totalKwhM2, 2)} kWh/m²`;
+                document.getElementById('solar-sunshine-hours').textContent = `${formatNum(stats.sunshineHours, 1)} hod`;
+
+                // Ak dátum zápisu zodpovedá zvolenému dátumu, predvyplníme svietivosť aj vo formulári
+                if (document.getElementById('entry-date').value === targetDate) {
+                    document.getElementById('entry-solar-avg').value = String(stats.avgWm2).replace('.', ',');
+                }
+
+                renderSolarHourlyChart(stats.hourlyTimes, stats.hourlyRadiation);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('solar-avg-wm2').textContent = 'Offline';
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        async function onEntryDateChange() {
+            await syncEntrySolarFromDate();
+        }
+
+        async function syncEntrySolarFromDate() {
+            const entryDate = document.getElementById('entry-date').value;
+            if (!entryDate) return;
+            const inputEl = document.getElementById('entry-solar-avg');
+            inputEl.placeholder = 'Načítavam...';
+            try {
+                const stats = await calculateSolarStatsForDate(entryDate);
+                inputEl.value = String(stats.avgWm2).replace('.', ',');
+                showToast(`Svietivosť za ${formatDateSk(entryDate)}: ${formatNum(stats.avgWm2, 1)} W/m²`);
+            } catch (e) {
+                inputEl.placeholder = 'Zadaj ručne';
+                showToast('Nepodarilo sa načítať svietivosť (offline)');
+            }
+        }
+
+        function renderSolarHourlyChart(labels, values) {
+            const canvas = document.getElementById('solarHourlyChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (solarChartInstance) {
+                solarChartInstance.destroy();
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+            // Zvýraznenie stĺpcov v nastavenom časovom okne OD - DO
+            const barColors = labels.map((lbl) => {
+                const h = parseInt(lbl.split(':')[0], 10);
+                if (h >= settings.solarFromHour && h <= settings.solarToHour) {
+                    return '#f59e0b';
+                }
+                return isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(148, 163, 184, 0.35)';
+            });
+
+            if (typeof Chart === 'undefined') {
+                const mask = labels.map(lbl => {
+                    const h = parseInt(lbl.split(':')[0], 10);
+                    return h >= settings.solarFromHour && h <= settings.solarToHour;
+                });
+                drawFallbackBarChart(canvas, labels, values, mask);
+                return;
+            }
+            solarChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Svietivosť (W/m²)',
+                        data: values,
+                        backgroundColor: barColors,
+                        borderRadius: 4,
+                        maxBarThickness: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${formatNum(context.parsed.y, 0)} W/m²`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { size: 9 }, maxTicksLimit: 8 }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { size: 9 }, maxTicksLimit: 4 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== PREPOČET ZÁZNAMOV ====================
+        function recalculateAllRecords() {
+            records.sort((a, b) => {
+                const dtA = `${a.date}T${a.time || '00:00'}`;
+                const dtB = `${b.date}T${b.time || '00:00'}`;
+                return dtA.localeCompare(dtB) || a.createdAt - b.createdAt;
+            });
+
+            let lastKnownMeter = null;
+
+            records.forEach((rec) => {
+                if (rec.mode === 'meter' && typeof rec.meterReading === 'number') {
+                    if (lastKnownMeter === null) {
+                        rec.produced = round2(rec.initialProduced || 0);
+                    } else {
+                        const diff = rec.meterReading - lastKnownMeter;
+                        rec.produced = diff >= 0 ? round2(diff) : 0;
+                    }
+                    lastKnownMeter = round2(rec.meterReading);
+                } else if (rec.mode === 'direct') {
+                    rec.produced = round2(rec.directProduced ?? rec.produced ?? 0);
+                    if (typeof rec.meterReading === 'number') {
+                        lastKnownMeter = round2(rec.meterReading);
+                    }
+                } else {
+                    rec.produced = round2(rec.directProduced || 0);
+                    if (lastKnownMeter !== null) {
+                        lastKnownMeter = round2(lastKnownMeter + rec.produced);
+                    }
+                }
+            });
+
+            saveData();
+        }
+
+        function getLatestMeterReading() {
+            for (let i = records.length - 1; i >= 0; i--) {
+                if (typeof records[i].meterReading === 'number') {
+                    return records[i].meterReading;
+                }
+            }
+            return null;
+        }
+
+        // ==================== NAVIGÁCIA A REŽIMY ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-amber-600', 'dark:text-amber-400');
+                btn.classList.add('text-slate-400', 'dark:text-slate-500');
+            });
+
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400', 'dark:text-slate-500');
+                activeBtn.classList.add('text-amber-600', 'dark:text-amber-400');
+            }
+
+            if (tabName === 'add') {
+                updateLiveCalculation();
+                if (!document.getElementById('entry-solar-avg').value) {
+                    syncEntrySolarFromDate();
+                }
+            } else if (tabName === 'dashboard') {
+                renderChart();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setEntryMode(mode) {
+            entryMode = mode;
+            const meterBtn = document.getElementById('mode-meter-btn');
+            const directBtn = document.getElementById('mode-direct-btn');
+            const meterGroup = document.getElementById('field-meter-group');
+            const directGroup = document.getElementById('field-direct-group');
+
+            if (mode === 'meter') {
+                meterBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition';
+                directBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 dark:text-slate-400 transition';
+                meterGroup.classList.remove('hidden');
+                directGroup.classList.add('hidden');
+            } else {
+                directBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition';
+                meterBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 dark:text-slate-400 transition';
+                directGroup.classList.remove('hidden');
+                meterGroup.classList.add('hidden');
+            }
+            updateLiveCalculation();
+        }
+
+        function updateLiveCalculation() {
+            const kwhEl = document.getElementById('live-calc-kwh');
+            const eurEl = document.getElementById('live-calc-eur');
+            const noteEl = document.getElementById('live-calc-note');
+            const prevMeter = getLatestMeterReading();
+
+            document.getElementById('prev-meter-hint').textContent = prevMeter !== null 
+                ? `Predošlý: ${formatNum(prevMeter, 2)} kWh` 
+                : 'Prvý zápis (východiskový stav)';
+
+            let calcKwh = 0;
+
+            if (entryMode === 'meter') {
+                const val = parseDecimal(document.getElementById('entry-meter').value);
+                if (isNaN(val)) {
+                    kwhEl.textContent = '0,00 kWh';
+                    eurEl.textContent = '0,00 €';
+                    noteEl.textContent = 'Zadaj aktuálny stav z displeja meniča (s desatinnými miestami)';
+                    return;
+                }
+                if (prevMeter === null) {
+                    calcKwh = 0;
+                    noteEl.textContent = `Uloží sa ako počiatočný stav (${formatNum(val, 2)} kWh)`;
+                } else if (val < prevMeter) {
+                    calcKwh = 0;
+                    noteEl.textContent = '⚠️ Zadaný stav je nižší než predošlý odpočet';
+                } else {
+                    calcKwh = round2(val - prevMeter);
+                    noteEl.textContent = `Rozdiel: ${formatNum(val, 2)} − ${formatNum(prevMeter, 2)} kWh`;
+                }
+            } else {
+                const val = parseDecimal(document.getElementById('entry-direct').value);
+                calcKwh = isNaN(val) || val < 0 ? 0 : round2(val);
+                noteEl.textContent = 'Priamo zadaná výroba za zvolený deň';
+            }
+
+            const savings = round2(calcKwh * settings.rate);
+            kwhEl.textContent = `${formatNum(calcKwh, 2)} kWh`;
+            eurEl.textContent = `${formatEur(savings)}`;
+        }
+
+        function handleSaveEntry(e) {
+            e.preventDefault();
+            const date = document.getElementById('entry-date').value;
+            const time = document.getElementById('entry-time').value || '18:00';
+            const consumptionRaw = parseDecimal(document.getElementById('entry-consumption').value);
+            const exportRaw = parseDecimal(document.getElementById('entry-export').value);
+            const consumption = !isNaN(consumptionRaw) ? round2(consumptionRaw) : null;
+            const exportGrid = !isNaN(exportRaw) ? round2(exportRaw) : null;
+            const note = document.getElementById('entry-note').value.trim();
+
+            const includeSolar = document.getElementById('entry-include-solar').checked;
+            const solarValRaw = parseDecimal(document.getElementById('entry-solar-avg').value);
+            const solarAvgWm2 = (includeSolar && !isNaN(solarValRaw)) ? round2(solarValRaw) : null;
+            const solarWindow = solarAvgWm2 !== null
+                ? `${String(settings.solarFromHour).padStart(2, '0')}:00–${String(settings.solarToHour).padStart(2, '0')}:00`
+                : null;
+
+            const newRecord = {
+                id: Date.now().toString(),
+                createdAt: Date.now(),
+                date: date,
+                time: time,
+                mode: entryMode,
+                consumption: consumption,
+                exportGrid: exportGrid,
+                solarAvgWm2: solarAvgWm2,
+                solarWindow: solarWindow,
+                note: note
+            };
+
+            if (entryMode === 'meter') {
+                const meterVal = parseDecimal(document.getElementById('entry-meter').value);
+                if (isNaN(meterVal) || meterVal < 0) {
+                    showToast('Zadaj platný stav počítadla (napr. 1425,65)');
+                    return;
+                }
+                newRecord.meterReading = round2(meterVal);
+            } else {
+                const directVal = parseDecimal(document.getElementById('entry-direct').value);
+                if (isNaN(directVal) || directVal < 0) {
+                    showToast('Zadaj platnú vyrobenú hodnotu (napr. 18,45)');
+                    return;
+                }
+                newRecord.directProduced = round2(directVal);
+            }
+
+            records.push(newRecord);
+            recalculateAllRecords();
+
+            // Reset formulára
+            document.getElementById('entry-meter').value = '';
+            document.getElementById('entry-direct').value = '';
+            document.getElementById('entry-consumption').value = '';
+            document.getElementById('entry-export').value = '';
+            document.getElementById('entry-note').value = '';
+
+            refreshUI();
+            switchTab('dashboard');
+            showToast('Záznam úspešne uložený');
+        }
+
+        function deleteRecord(id) {
+            openConfirmModal(
+                'Vymazať záznam?',
+                'Po vymazaní sa automaticky prepočítajú rozdiely nasledujúcich odpočtov.',
+                () => {
+                    records = records.filter(r => r.id !== id);
+                    recalculateAllRecords();
+                    refreshUI();
+                    showToast('Záznam vymazaný');
+                }
+            );
+        }
+
+        // ==================== VYKRESLENIE ŠTATISTÍK A ZOZNAMOV ====================
+        function refreshUI() {
+            const totalKwh = round2(records.reduce((sum, r) => sum + (r.produced || 0), 0));
+            const totalEur = round2(totalKwh * settings.rate);
+            const latestMeter = getLatestMeterReading();
+
+            const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+            const monthKwh = round2(records
+                .filter(r => r.date && r.date.startsWith(currentMonthPrefix))
+                .reduce((sum, r) => sum + (r.produced || 0), 0));
+
+            const lastRecord = records.length > 0 ? records[records.length - 1] : null;
+            const avgKwh = records.length > 0 ? round2(totalKwh / records.length) : 0;
+
+            // Naplnenie kariet
+            document.getElementById('stat-total-kwh').textContent = formatNum(totalKwh, 2);
+            document.getElementById('stat-total-eur').textContent = formatEur(totalEur);
+            document.getElementById('stat-last-meter').textContent = latestMeter !== null ? `${formatNum(latestMeter, 2)} kWh` : '— kWh';
+
+            document.getElementById('stat-month-kwh').textContent = `${formatNum(monthKwh, 2)} kWh`;
+            document.getElementById('stat-month-eur').textContent = formatEur(monthKwh * settings.rate);
+
+            document.getElementById('stat-last-prod').textContent = lastRecord ? `+${formatNum(lastRecord.produced, 2)} kWh` : '0,00 kWh';
+            document.getElementById('stat-last-date').textContent = lastRecord ? formatDateSk(lastRecord.date) : 'Žiadny zápis';
+
+            document.getElementById('stat-avg-kwh').textContent = `${formatNum(avgKwh, 2)} kWh`;
+            document.getElementById('stat-count').textContent = `${records.length} ${getRecordsWord(records.length)}`;
+
+            updateLiveCalculation();
+            renderLists();
+            renderChart();
+        }
+
+        function renderLists() {
+            const recentEl = document.getElementById('recent-list');
+            const historyEl = document.getElementById('full-history-list');
+
+            if (records.length === 0) {
+                const emptyHtml = `
+                    <div class="text-center py-6 text-slate-400">
+                        <p class="text-xs">Zatiaľ nemáš uložený žiadny odpočet z meniča.</p>
+                    </div>
+                `;
+                recentEl.innerHTML = emptyHtml;
+                historyEl.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/80 dark:border-slate-800 text-center text-slate-400">
+                        <p class="text-sm font-medium">História je prázdna</p>
+                        <p class="text-xs mt-1">Ťukni na tlačidlo + Zapísať v spodnej lište.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const reversed = [...records].reverse();
+
+            // Posledné 3 na prehľade
+            recentEl.innerHTML = reversed.slice(0, 3).map(rec => createRecordCard(rec, false)).join('');
+
+            // Celá história
+            historyEl.innerHTML = reversed.map(rec => createRecordCard(rec, true)).join('');
+        }
+
+        function createRecordCard(rec, detailed) {
+            const savings = (rec.produced || 0) * settings.rate;
+            const meterBadge = typeof rec.meterReading === 'number'
+                ? `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">Stav: ${formatNum(rec.meterReading, 2)} kWh</span>`
+                : `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 font-medium">Priamy zápis</span>`;
+
+            const solarBadge = typeof rec.solarAvgWm2 === 'number'
+                ? `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">☀️ ${formatNum(rec.solarAvgWm2, 1)} W/m²</span>`
+                : '';
+
+            let extraHtml = '';
+            if (detailed) {
+                const detailsParts = [];
+                if (rec.time) detailsParts.push(`Čas: ${rec.time}`);
+                if (rec.solarWindow) detailsParts.push(`Okno svietivosti: ${rec.solarWindow}`);
+                if (rec.consumption) detailsParts.push(`Spotreba: ${formatNum(rec.consumption, 2)} kWh`);
+                if (rec.exportGrid) detailsParts.push(`Do siete: ${formatNum(rec.exportGrid, 2)} kWh`);
+                if (rec.note) detailsParts.push(`„${rec.note}“`);
+
+                if (detailsParts.length > 0) {
+                    extraHtml = `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">${detailsParts.join(' • ')}</p>`;
+                }
+            }
+
+            return `
+                <div class="rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 p-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-bold">${formatDateSk(rec.date)}</span>
+                                ${meterBadge}
+                                ${solarBadge}
+                            </div>
+                            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 block">Úspora: ${formatEur(savings)}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="text-right">
+                                <span class="text-base font-extrabold text-amber-600 dark:text-amber-400">+${formatNum(rec.produced, 2)}</span>
+                                <span class="text-xs font-semibold text-slate-400 block">kWh</span>
+                            </div>
+                            ${detailed ? `
+                                <button onclick="deleteRecord('${rec.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" aria-label="Vymazať">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ${extraHtml}
+                </div>
+            `;
+        }
+
+        // ==================== GRAF VÝROBY (CHART.JS) ====================
+        function renderChart() {
+            const canvas = document.getElementById('productionChart');
+            const emptyMsg = document.getElementById('chart-empty');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            if (records.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            const rangeVal = document.getElementById('chart-range').value;
+            const sliceData = rangeVal === 'all' ? records : records.slice(-parseInt(rangeVal, 10));
+
+            const labels = sliceData.map(r => formatDateSk(r.date, true));
+            const values = sliceData.map(r => round2(r.produced || 0));
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.2)';
+            const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+            if (typeof Chart === 'undefined') {
+                drawFallbackBarChart(canvas, labels, values);
+                return;
+            }
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Vyrobené (kWh)',
+                        data: values,
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 8,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${formatNum(context.parsed.y, 2)} kWh (${formatEur(context.parsed.y * settings.rate)})`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { size: 10 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // ==================== IMPORT CSV SÚBORU ====================
+        function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+                    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+                    if (lines.length < 2) {
+                        showToast('CSV súbor neobsahuje dáta');
+                        return;
+                    }
+                    const sep = lines[0].includes(';') ? ';' : ',';
+                    const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+                    const idxDatum = headers.indexOf('datum');
+                    const idxMeter = headers.indexOf('stav_menica_kwh');
+                    const idxProd = headers.indexOf('vyroba_den_kwh');
+                    const idxNote = headers.indexOf('poznamka');
+
+                    if (idxDatum === -1 || idxProd === -1) {
+                        showToast('Chýbajú stĺpce datum alebo vyroba_den_kwh');
+                        return;
+                    }
+
+                    const imported = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = lines[i].split(sep);
+                        const dateStr = (cols[idxDatum] || '').trim();
+                        const prodVal = parseDecimal(cols[idxProd]);
+                        if (!dateStr || isNaN(prodVal)) continue;
+
+                        const meterVal = idxMeter !== -1 ? parseDecimal(cols[idxMeter]) : NaN;
+                        const noteVal = idxNote !== -1 ? String(cols[idxNote] || '').trim().replace(/^"|"$/g, '') : '';
+
+                        imported.push({
+                            id: `csv-${dateStr}-${i}`,
+                            createdAt: Date.now() + i,
+                            date: dateStr,
+                            time: '18:00',
+                            mode: 'direct',
+                            meterReading: !isNaN(meterVal) ? round2(meterVal) : null,
+                            directProduced: round2(prodVal),
+                            produced: round2(prodVal),
+                            consumption: null,
+                            exportGrid: null,
+                            solarAvgWm2: null,
+                            solarWindow: null,
+                            note: noteVal
+                        });
+                    }
+
+                    if (imported.length === 0) {
+                        showToast('Nepodarilo sa načítať žiadny riadok');
+                        return;
+                    }
+
+                    records = imported;
+                    recalculateAllRecords();
+                    refreshUI();
+                    switchTab('dashboard');
+                    showToast(`Importovaných ${imported.length} záznamov z CSV`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Chyba pri spracovaní CSV');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+            event.target.value = '';
+        }
+
+        // Záložné kreslenie stĺpcového grafu na Canvas ak je Chart.js nedostupný (offline)
+        function drawFallbackBarChart(canvas, labels, values, activeMask = null) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const width = Math.max(rect.width, 260);
+            const height = Math.max(rect.height, 100);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const maxVal = Math.max(...values, 1);
+            const padBottom = 18;
+            const padTop = 8;
+            const plotH = Math.max(height - padBottom - padTop, 20);
+            const n = values.length;
+            if (n === 0) return;
+
+            const stepW = width / n;
+            const barW = Math.max(Math.min(stepW * 0.65, 28), 2);
+
+            for (let i = 0; i < n; i++) {
+                const v = Math.max(0, Number(values[i]) || 0);
+                const h = (v / maxVal) * plotH;
+                const x = i * stepW + (stepW - barW) / 2;
+                const y = padTop + (plotH - h);
+
+                if (activeMask) {
+                    ctx.fillStyle = activeMask[i] ? '#f59e0b' : (isDark ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.35)');
+                } else {
+                    ctx.fillStyle = '#f59e0b';
+                }
+                ctx.fillRect(x, y, barW, h);
+
+                if (n <= 12 || i % Math.ceil(n / 6) === 0) {
+                    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+                    ctx.font = '10px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(labels[i] || ''), x + barW / 2, height - 4);
+                }
+            }
+        }
+
+        // ==================== VZHĽAD (DARK / LIGHT MODE) ====================
+        function applyTheme() {
+            const html = document.documentElement;
+            if (settings.theme === 'dark') {
+                html.classList.add('dark');
+            } else if (settings.theme === 'light') {
+                html.classList.remove('dark');
+            } else {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    html.classList.add('dark');
+                } else {
+                    html.classList.remove('dark');
+                }
+            }
+        }
+
+        function toggleTheme() {
+            const isCurrentlyDark = document.documentElement.classList.contains('dark');
+            settings.theme = isCurrentlyDark ? 'light' : 'dark';
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            applyTheme();
+            renderChart();
+            fetchSolarRadiation();
+        }
+
+        // ==================== EXPORT / IMPORT / ZÁLOHA ====================
+        function exportCSV() {
+            if (records.length === 0) {
+                showToast('Nie sú žiadne dáta na export');
+                return;
+            }
+            let csv = 'Datum;Cas;Rezim;Stav_pocitadla_kWh;Vyrobene_kWh;Uspora_EUR;Priemerna_svietivost_Wm2;Okno_svietivosti;Spotreba_kWh;Dodavka_siet_kWh;Poznamka\n';
+            records.forEach(r => {
+                const savings = ((r.produced || 0) * settings.rate).toFixed(2);
+                csv += `${r.date};${r.time ?? ''};${r.mode};${r.meterReading ?? ''};${r.produced};${savings};${r.solarAvgWm2 ?? ''};${r.solarWindow ?? ''};${r.consumption ?? ''};${r.exportGrid ?? ''};"${(r.note || '').replace(/"/g, '""')}"\n`;
+            });
+            downloadFile(csv, `FVE_vyroba_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+        }
+
+        function exportJSON() {
+            const payload = JSON.stringify({ records, settings }, null, 2);
+            downloadFile(payload, `FVE_zaloha_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+            showToast('Záloha stiahnutá');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.records)) {
+                        records = parsed.records;
+                        if (parsed.settings) settings = { ...settings, ...parsed.settings };
+                        recalculateAllRecords();
+                        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+                        loadData();
+                        applyTheme();
+                        refreshUI();
+                        fetchSolarRadiation();
+                        showToast('Dáta úspešne obnovené');
+                    } else {
+                        showToast('Neplatný súbor zálohy');
+                    }
+                } catch (err) {
+                    showToast('Chyba pri čítaní súboru');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadFile(content, fileName, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function confirmClearAll() {
+            openConfirmModal(
+                'Vymazať všetky dáta?',
+                'Táto akcia natrvalo odstráni všetky zapísané hodnoty z meniča z tohto zariadenia.',
+                () => {
+                    records = [];
+                    saveData();
+                    refreshUI();
+                    showToast('Všetky dáta boli vymazané');
+                }
+            );
+        }
+
+        // ==================== POMOCNÉ FUNKCIE A MODÁLY ====================
+        function formatNum(num, decimals = 2) {
+            return Number(num || 0).toLocaleString('sk-SK', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatEur(num) {
+            return Number(num || 0).toLocaleString('sk-SK', {
+                style: 'currency',
+                currency: 'EUR'
+            });
+        }
+
+        function formatDateSk(dateStr, short = false) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return short ? `${parts[2]}.${parts[1]}.` : `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        function getRecordsWord(count) {
+            if (count === 1) return 'záznam';
+            if (count >= 2 && count <= 4) return 'záznamy';
+            return 'záznamov';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        function openInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openConfirmModal(title, text, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-text').textContent = text;
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                closeConfirmModal();
+                onConfirm();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
